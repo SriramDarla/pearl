@@ -1,5 +1,9 @@
+import { lazy } from 'react';
 import type { UniverseDefinition } from '../../engine/types';
-import { SubterraSpireScene } from './SubterraSpireScene';
+
+const SubterraSpireScene = lazy(() =>
+  import('./SubterraSpireScene').then((m) => ({ default: m.SubterraSpireScene }))
+);
 
 export const SUBTERRA_SPIRE_UNIVERSE: UniverseDefinition = {
   id: 'subterra-spire',

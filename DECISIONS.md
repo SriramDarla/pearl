@@ -23,3 +23,15 @@
 ## ADR-006: Content-as-Packages Registry
 - **Decision**: Isolate all World 001 assets, shaders, heightmap, and audio tuning under `src/universes/lighthouse/` and expose a single `UniverseDefinition`.
 - **Reason**: Pre-hackathon goal is to freeze `src/engine/` and `src/tv/` so new universes can be added rapidly during the 12-hour hackathon.
+
+## ADR-007: Optional AABB Box Colliders Alongside Circle Colliders
+- **Decision**: Add `BoxColliderXZ` (`world-engine/core/engineTypes.ts`), `ColliderBox` (`src/engine/types.ts`), `resolveBoxCollidersXZ`, and `resolveCollidersXZ` (`world-engine/systems/collision.ts`). Expose optional `boxColliders?: ColliderBox[]` on `FirstPersonController`.
+- **Reason**: Validation of **World 002 — Subterra Spire** showed that approximating straight rectangular walls and doorways with closely spaced circles was imprecise. AABB colliders accurately model walls, towers, and doorway openings with zero new dependencies and zero physics engine overhead.
+- **Preservation**: Existing `CircleColliderXZ` / `colliders` API was preserved unchanged so **World 001 — The Lighthouse** and cylindrical/organic props continue working without modification.
+- **Stability choice**: `resolveCollidersXZ` runs 2 deterministic passes when both circle and box arrays are non-empty, preventing jitter at circle–wall junctions and ejecting out of the shallowest face if an entity starts inside a box.
+
+## ADR-008: Strict Per-World Art Direction Isolation
+- **Decision**: Document and enforce that the Messenger-inspired stylised 3D aesthetic belongs **exclusively** to **CH 03 — The White City** (`src/universes/white-city/`).
+- **CH 01 — The Lighthouse**: retains its monochrome, cinematic, atmospheric identity untouched.
+- **CH 02 — Subterra Spire**: retains its colourful futuristic underground identity untouched.
+- **Shared infrastructure**: `src/engine/` and `world-engine/` provide only technical capabilities (rendering, camera control, collision, asset loading) with zero global style imposition.

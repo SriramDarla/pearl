@@ -1,0 +1,96 @@
+{
+  "schemaVersion": "1.0",
+  "identity": {
+    "id": "white-city",
+    "name": "The White City",
+    "concept": "A blank-canvas storybook town in the soft, chunky style of Messenger: plain white rounded houses around a fountain plaza, every one enterable, explored in third person behind a featureless round-headed white figure.",
+    "setting": "Connected World 001 \u2014 Sunlit elevated architectural labyrinth beyond Pearl Channel 03",
+    "genre": "Stylised third-person architectural exploration",
+    "coreExperience": "Wander the plaza, walk through any open door, climb interior stairs to lofts, and look out of glassless windows across a ring of white houses floating in a cloud sea.",
+    "references": [
+      "Messenger (messenger.abeto.co) stylised miniature world presentation"
+    ]
+  },
+  "visualDirection": {
+    "colorPalette": [
+      "#ffffff",
+      "#fbfaf7",
+      "#f4f1ea",
+      "#eef3f7",
+      "#dfe4ea",
+      "#9fcdea"
+    ],
+    "artStyle": "Messenger-inspired chunky, rounded, soft-shaded storybook miniature, rendered entirely in white",
+    "architectureLanguage": "Squat rounded houses, round corner pillars, chunky window frames, big soft roofs (gable, hip, dome, cone, flat terrace), open doorways",
+    "materials": [
+      "Matte white plaster with baked ground-contact darkening",
+      "Pure white trim",
+      "Warm-white interior furniture"
+    ],
+    "lightingStyle": "Bright soft ambient daylight with gentle directional sun and subtle contact shadows",
+    "renderingStyle": "Full-color clean stylised rendering, mild distant haze, no heavy post-processing",
+    "environmentalEffects": [
+      "Gradient sky",
+      "Soft cloud banks around and below the island"
+    ]
+  },
+  "environment": {
+    "geography": "Circular floating island with a paved fountain plaza, two crossing lanes and 15 enterable buildings",
+    "terrainType": "custom",
+    "structures": [
+      "Fountain plaza",
+      "15 enterable houses, shops, towers and a grand hall",
+      "Interior stairs and lofts in two-floor buildings",
+      "Round-canopy trees, lamps and planters"
+    ],
+    "weather": null,
+    "climate": "Bright, still, mildly cool dreamlike daylight",
+    "timeOfDay": "High soft morning light"
+  },
+  "movement": {
+    "perspective": "third-person",
+    "gravity": "standard",
+    "mechanics": [
+      "WASD camera-relative movement",
+      "Shift run",
+      "Space jump",
+      "Mouse over-the-shoulder camera with wall and ceiling collision"
+    ],
+    "interactionTypes": [
+      "Inspect architectural landmarks and plaques"
+    ]
+  },
+  "behaviour": {
+    "timeProgression": "static",
+    "rules": [
+      "Every building has a doorway facing the plaza",
+      "Open-stringer stairs lead to mezzanine lofts",
+      "Camera pulls in before walls and stays under ceilings"
+    ],
+    "events": []
+  },
+  "characters": [
+    {
+      "id": "player-avatar",
+      "name": "Unnamed Figure",
+      "role": "Player Avatar",
+      "personality": "Featureless blank white chibi: oversized round head, egg body, stubby limbs"
+    }
+  ],
+  "narrative": {
+    "history": "An impossibly calm, uninhabited city reachable through Pearl's Channel 03.",
+    "discoverables": [
+      "Plaza Fountain",
+      "Round Table House",
+      "West Cottage",
+      "North-East Dome Loft",
+      "Grand Hall",
+      "North-West Tower Loft"
+    ]
+  },
+  "audio": {
+    "ambient": [],
+    "environmental": [],
+    "music": []
+  }
+}

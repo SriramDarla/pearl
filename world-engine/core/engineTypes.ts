@@ -18,6 +18,14 @@ export interface CircleColliderXZ {
   tag?: string;
 }
 
+export interface BoxColliderXZ {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+  tag?: string;
+}
+
 export interface HeightSampler {
   getHeight: (x: number, z: number) => number;
   isWalkable?: (x: number, z: number) => boolean;

@@ -85,8 +85,18 @@ export function WorldLoader({
 
   return (
     <CanvasErrorBoundary>
-      <div style={{ width: '100vw', height: '100vh', background: '#0b0b0b' }}>
+      <div
+        style={{
+          position: 'fixed',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          overflow: 'hidden',
+          background: '#0b0b0b',
+        }}
+      >
         <Canvas
+          style={{ width: '100%', height: '100%', display: 'block' }}
           shadows="percentage"
           dpr={profile.dpr}
           camera={{ fov: 50, near: 0.15, far: 420, position: universe.spawn.position }}

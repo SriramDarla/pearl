@@ -1,13 +1,15 @@
 import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import type { ColliderCircle, InteractableItem, SpawnPose } from '../types';
+import type { ColliderBox, ColliderCircle, InteractableItem, SpawnPose } from '../types';
+import { resolveCollidersXZ } from '../../../world-engine/systems/collision';
 
 interface FirstPersonControllerProps {
   spawn: SpawnPose;
   getHeight: (x: number, z: number) => number;
   isWalkable: (x: number, z: number) => boolean;
   colliders: ColliderCircle[];
+  boxColliders?: ColliderBox[];
   interactables: InteractableItem[];
   paused: boolean;
   introLockActive: boolean;
@@ -30,6 +32,7 @@ export function FirstPersonController({
   getHeight,
   isWalkable,
   colliders,
+  boxColliders = [],
   interactables,
   paused,
   introLockActive,
@@ -188,20 +191,10 @@ export function FirstPersonController({
       }
     }
 
-    // Circle colliders (boulders, lighthouse, cottage)
-    for (let i = 0; i < colliders.length; i++) {
-      const c = colliders[i];
-      const dx = nextX - c.x;
-      const dz = nextZ - c.z;
-      const minDist = c.radius + PLAYER_RADIUS;
-      const distSq = dx * dx + dz * dz;
-      if (distSq < minDist * minDist && distSq > 1e-6) {
-        const dist = Math.sqrt(distSq);
-        const push = minDist - dist;
-        nextX += (dx / dist) * push;
-        nextZ += (dz / dist) * push;
-      }
-    }
+    // Deterministic circle & optional AABB box colliders
+    const resolved = resolveCollidersXZ(nextX, nextZ, PLAYER_RADIUS, colliders, boxColliders);
+    nextX = resolved.x;
+    nextZ = resolved.z;
 
     const groundY = getHeight(nextX, nextZ);
     const speed = Math.hypot(velocity.current.x, velocity.current.z);

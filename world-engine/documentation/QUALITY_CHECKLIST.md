@@ -15,6 +15,12 @@ Use this checklist for **every** new world, regardless of genre, colour palette,
 - [ ] Objects sit cleanly on their supporting surfaces (no floating or accidental interpenetration).
 - [ ] Player/camera movement feels smooth and matches the spec's perspective and gravity.
 - [ ] Boundaries and colliders prevent clipping through major structures or leaving the playable space.
+- [ ] **Collider type selection:** Cylindrical/organic props use `CircleColliderXZ`; straight walls, rectangular buildings, and corridors use `BoxColliderXZ` (AABB).
+- [ ] **Wall collision validation:** Player stops cleanly at `playerRadius` from straight walls and slides smoothly when moving parallel to a wall.
+- [ ] **Doorway accessibility:** Every enterable opening has clear width > `2 * playerRadius` (tested via automated or manual walk-through).
+- [ ] **Corner collision:** Diagonal approaches toward outer corners push outward smoothly without trapping, jittering, or clipping inside.
+- [ ] **Combined collider behaviour:** Worlds mixing circles and boxes resolve cleanly with zero unexpected overlap.
+- [ ] **Spawn-point collision check:** Initial spawn position is outside every circle/box collider and inside walkable bounds.
 
 ## 4. Visual Craft & Performance
 - [ ] Repeated environmental elements use `InstancedMesh` (low draw calls).

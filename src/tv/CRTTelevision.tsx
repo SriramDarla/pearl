@@ -1,6 +1,27 @@
-import { useEffect, useRef, useState } from 'react';
+import { Component, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Canvas } from '@react-three/fiber';
+import * as THREE from 'three';
 import type { QualityLevel, UniverseDefinition } from '../engine/types';
 import './tv.css';
+
+interface PreviewBoundaryState {
+  hasError: boolean;
+}
+
+class PreviewErrorBoundary extends Component<{ children: ReactNode }, PreviewBoundaryState> {
+  state: PreviewBoundaryState = { hasError: false };
+
+  static getDerivedStateFromError(): PreviewBoundaryState {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return <div className="crt-carrier-loading">SIGNAL LOST — UNABLE TO LOCK PREVIEW</div>;
+    }
+    return this.props.children;
+  }
+}
 
 interface CRTTelevisionProps {
   universes: UniverseDefinition[];
@@ -13,6 +34,14 @@ interface CRTTelevisionProps {
   onToggleMute: () => void;
 }
 
+const noop = () => {};
+
+/**
+ * Full-screen vintage black-and-white CRT television interface.
+ * Renders the ACTUAL selected 3D universe scene inside a single lightweight
+ * Canvas (quality="low", muted, paused, introLockActive) so only one world
+ * ever runs at a time.
+ */
 export function CRTTelevision({
   universes,
   selected,
@@ -23,275 +52,340 @@ export function CRTTelevision({
   onCycleQuality,
   onToggleMute,
 }: CRTTelevisionProps) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const staticCanvasRef = useRef<HTMLCanvasElement>(null);
+  const [poweredOn, setPoweredOn] = useState(true);
+  const [tuning, setTuning] = useState(false);
   const [broadcastIndex, setBroadcastIndex] = useState(0);
-  const [dialAngle, setDialAngle] = useState(-35);
+  const tuneTimerRef = useRef<number | null>(null);
 
+  const selectedIndex = Math.max(
+    0,
+    universes.findIndex((u) => u.id === selected.id)
+  );
   const activeBroadcast = selected.broadcasts[broadcastIndex % selected.broadcasts.length];
+  const PreviewScene = selected.SceneComponent;
 
-  // Cycle broadcast entries slowly like a live analog transmission feed
+  // Cycle broadcast entries slowly like a live analog dispatch feed
   useEffect(() => {
     setBroadcastIndex(0);
+    if (!poweredOn) return;
     const id = window.setInterval(() => {
       setBroadcastIndex((prev) => (prev + 1) % selected.broadcasts.length);
     }, 6800);
     return () => window.clearInterval(id);
-  }, [selected]);
+  }, [poweredOn, selected]);
 
-  // Render live monochrome CRT preview: turbulent horizon + lighthouse silhouette + rotating beam + analog grain
+  // Brief CRT tuning static burst when switching channels
+  const triggerChannelTune = useCallback(
+    (id: string) => {
+      if (!poweredOn || id === selected.id) return;
+      if (tuneTimerRef.current !== null) window.clearTimeout(tuneTimerRef.current);
+      setTuning(true);
+      onSelect(id);
+      tuneTimerRef.current = window.setTimeout(() => {
+        setTuning(false);
+        tuneTimerRef.current = null;
+      }, 520);
+    },
+    [onSelect, poweredOn, selected.id]
+  );
+
+  const handleChannelStep = useCallback(
+    (delta: number) => {
+      if (!poweredOn || universes.length <= 1) return;
+      const nextIdx = (selectedIndex + delta + universes.length) % universes.length;
+      triggerChannelTune(universes[nextIdx].id);
+    },
+    [poweredOn, selectedIndex, triggerChannelTune, universes]
+  );
+
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    return () => {
+      if (tuneTimerRef.current !== null) window.clearTimeout(tuneTimerRef.current);
+    };
+  }, []);
+
+  // Draw crisp horizontal-interference static while tuning between channels
+  useEffect(() => {
+    if (!tuning || !poweredOn) return;
+    const canvas = staticCanvasRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return;
 
     let raf = 0;
-    let t = 0;
-
     const w = canvas.width;
     const h = canvas.height;
+    const img = ctx.createImageData(w, h);
 
-    const draw = () => {
-      t += 0.016;
-
-      if (selected.previewRenderer) {
-        selected.previewRenderer(ctx, w, h, t);
-        raf = window.requestAnimationFrame(draw);
-        return;
+    const drawNoise = () => {
+      const data = img.data;
+      for (let i = 0; i < data.length; i += 4) {
+        const v = Math.random() > 0.45 ? 185 + Math.floor(Math.random() * 70) : Math.floor(Math.random() * 70);
+        data[i] = v;
+        data[i + 1] = v;
+        data[i + 2] = v;
+        data[i + 3] = 255;
       }
+      ctx.putImageData(img, 0, 0);
 
-      // Legacy monochrome fallback for CH 01 (preserved untouched)
-      const sky = ctx.createLinearGradient(0, 0, 0, h * 0.62);
-      sky.addColorStop(0, '#181818');
-      sky.addColorStop(0.55, '#4c4c4c');
-      sky.addColorStop(1, '#8c8c8c');
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, w, h);
+      // Subtle horizontal analog sync tear bar
+      const ty = Math.floor(Math.random() * h);
+      ctx.fillStyle = 'rgba(255,255,255,0.38)';
+      ctx.fillRect(0, ty, w, 2 + Math.random() * 6);
 
-      // Slow drifting cloud bands
-      for (let i = 0; i < 6; i++) {
-        const cx = ((t * (10 + i * 3) + i * 95) % (w + 180)) - 90;
-        const cy = 22 + i * 24;
-        const grad = ctx.createRadialGradient(cx, cy, 8, cx, cy, 110);
-        grad.addColorStop(0, 'rgba(22,22,22,0.28)');
-        grad.addColorStop(1, 'rgba(22,22,22,0)');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, cy - 40, w, 80);
-      }
-
-      // Sweeping lighthouse beam
-      const lx = w * 0.54;
-      const ly = h * 0.29;
-      const sweep = Math.sin(t * 0.65);
-      const beamAlpha = 0.24 * Math.abs(sweep) + 0.05;
-      ctx.save();
-      ctx.translate(lx, ly);
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      const dir = sweep >= 0 ? 1 : -1;
-      ctx.lineTo(dir * w * 0.68, -28 + Math.cos(t * 0.9) * 10);
-      ctx.lineTo(dir * w * 0.68, 42 + Math.cos(t * 0.9) * 10);
-      ctx.closePath();
-      const bGrad = ctx.createLinearGradient(0, 0, dir * w * 0.6, 0);
-      bGrad.addColorStop(0, `rgba(245,245,245,${beamAlpha})`);
-      bGrad.addColorStop(1, 'rgba(245,245,245,0)');
-      ctx.fillStyle = bGrad;
-      ctx.fill();
-      ctx.restore();
-
-      // Distant headland silhouette
-      ctx.fillStyle = '#1d1d1d';
-      ctx.beginPath();
-      ctx.moveTo(0, h * 0.68);
-      ctx.lineTo(w * 0.16, h * 0.64);
-      ctx.lineTo(w * 0.34, h * 0.58);
-      ctx.lineTo(w * 0.45, h * 0.51);
-      ctx.lineTo(w * 0.64, h * 0.52);
-      ctx.lineTo(w * 0.78, h * 0.61);
-      ctx.lineTo(w, h * 0.65);
-      ctx.lineTo(w, h);
-      ctx.lineTo(0, h);
-      ctx.closePath();
-      ctx.fill();
-
-      // Keeper's cottage silhouette
-      ctx.fillStyle = '#141414';
-      ctx.fillRect(lx - 34, h * 0.47, 24, 16);
-      ctx.beginPath();
-      ctx.moveTo(lx - 36, h * 0.47);
-      ctx.lineTo(lx - 22, h * 0.44);
-      ctx.lineTo(lx - 8, h * 0.47);
-      ctx.closePath();
-      ctx.fill();
-
-      // Lighthouse tower silhouette
-      ctx.fillStyle = '#252525';
-      ctx.beginPath();
-      ctx.moveTo(lx - 11, h * 0.52);
-      ctx.lineTo(lx - 7, ly + 8);
-      ctx.lineTo(lx + 7, ly + 8);
-      ctx.lineTo(lx + 11, h * 0.52);
-      ctx.closePath();
-      ctx.fill();
-
-      // Lantern room glow
-      ctx.fillStyle = '#ededed';
-      ctx.beginPath();
-      ctx.arc(lx, ly + 2, 4.2, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Turbulent sea bands
-      for (let row = 0; row < 12; row++) {
-        const yBase = h * 0.62 + row * 12;
-        const shade = 20 + row * 2;
-        ctx.fillStyle = `rgb(${shade},${shade},${shade})`;
-        ctx.beginPath();
-        ctx.moveTo(0, h);
-        for (let x = 0; x <= w; x += 24) {
-          const wy =
-            yBase +
-            Math.sin(x * 0.03 + t * (1.2 + row * 0.14) + row) * (2.5 + row * 0.45) +
-            Math.cos(x * 0.07 - t * 1.8) * 1.8;
-          ctx.lineTo(x, wy);
-        }
-        ctx.lineTo(w, h);
-        ctx.closePath();
-        ctx.fill();
-      }
-
-      // Subtle analog tracking bar
-      const barY = (t * 48) % (h + 60) - 30;
-      const barGrad = ctx.createLinearGradient(0, barY - 16, 0, barY + 16);
-      barGrad.addColorStop(0, 'rgba(255,255,255,0)');
-      barGrad.addColorStop(0.5, 'rgba(255,255,255,0.06)');
-      barGrad.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = barGrad;
-      ctx.fillRect(0, barY - 16, w, 32);
-
-      // Sparse static snow specks
-      ctx.fillStyle = 'rgba(235,235,235,0.16)';
-      for (let i = 0; i < 95; i++) {
-        const sx = Math.random() * w;
-        const sy = Math.random() * h;
-        ctx.fillRect(sx, sy, 2, 1.5);
-      }
-
-      raf = window.requestAnimationFrame(draw);
+      raf = window.requestAnimationFrame(drawNoise);
     };
 
-    raf = window.requestAnimationFrame(draw);
+    raf = window.requestAnimationFrame(drawNoise);
     return () => window.cancelAnimationFrame(raf);
-  }, [selected]);
+  }, [poweredOn, tuning]);
 
-  const handleDialClick = () => {
-    setDialAngle((a) => a + 36);
-    setBroadcastIndex((prev) => (prev + 1) % selected.broadcasts.length);
-  };
+  // Keyboard shortcuts directly inside the CRT interface
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!poweredOn) {
+        if (e.code === 'Space' || e.code === 'Enter') setPoweredOn(true);
+        return;
+      }
+      if (e.code === 'ArrowUp' || e.code === 'ArrowRight') {
+        handleChannelStep(1);
+      } else if (e.code === 'ArrowDown' || e.code === 'ArrowLeft') {
+        handleChannelStep(-1);
+      } else if (e.code === 'Enter') {
+        onEnter();
+      } else if (e.key >= '1' && e.key <= String(universes.length)) {
+        const idx = Number(e.key) - 1;
+        triggerChannelTune(universes[idx].id);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleChannelStep, onEnter, poweredOn, triggerChannelTune, universes]);
 
   return (
-    <div className="tv-shell">
-      <div className="tv-chassis">
-        {/* CRT Tube */}
-        <div className="tv-screen-bezel">
-          <div className="tv-screen">
-            <canvas ref={canvasRef} width={520} height={390} className="tv-canvas" />
-            <div className="tv-scanlines" />
-            <div className="tv-glass-glare" />
+    <div className="crt-viewport">
+      {/* Shared SVG quadratic Bézier clip-path defining true outward-bowed convex CRT edges */}
+      <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
+        <defs>
+          <clipPath id="crt-convex-mask" clipPathUnits="objectBoundingBox">
+            <path d="M 0.032,0.038 Q 0.5,-0.012 0.968,0.038 Q 1.01,0.5 0.968,0.962 Q 0.5,1.012 0.032,0.962 Q -0.01,0.5 0.032,0.038 Z" />
+          </clipPath>
+        </defs>
+      </svg>
 
-            <div className="tv-osd-top">
-              <span>CH {selected.channel} · {selected.frequency}</span>
-              <span>{selected.status}</span>
+      <div className="crt-bezel">
+        <div className="crt-tube">
+          {/* === ACTUAL LIVE 3D WORLD PREVIEW (ONLY ACTIVE CHANNEL MOUNTED) === */}
+          {poweredOn ? (
+            <div className="crt-live-preview" aria-label={`Live preview of ${selected.title}`}>
+              <PreviewErrorBoundary key={selected.id}>
+                <Suspense fallback={<div className="crt-carrier-loading">LOCKING SIGNAL...</div>}>
+                  <Canvas
+                    shadows="percentage"
+                    dpr={[1, 1.25]}
+                    camera={{ fov: 50, near: 0.15, far: 420, position: selected.spawn.position }}
+                    gl={{
+                      antialias: true,
+                      toneMapping: THREE.ACESFilmicToneMapping,
+                      toneMappingExposure: 1.0,
+                      powerPreference: 'high-performance',
+                    }}
+                  >
+                    <PreviewScene
+                      quality="low"
+                      audioEnabled={false}
+                      muted={true}
+                      paused={true}
+                      introLockActive={true}
+                      initialPose={selected.spawn}
+                      onInspectChange={noop}
+                      onOpenNote={noop}
+                      onDiscovered={noop}
+                      onSavePose={noop}
+                      onPointerLockChange={noop}
+                    />
+                  </Canvas>
+                </Suspense>
+              </PreviewErrorBoundary>
             </div>
+          ) : (
+            <div className="crt-off-screen">
+              <div className="crt-off-line" />
+              <button
+                type="button"
+                className="crt-key power-off-btn"
+                onClick={() => setPoweredOn(true)}
+              >
+                [ PWR ON ]
+              </button>
+              <div className="crt-standby-hint">PEARL · STANDBY</div>
+            </div>
+          )}
 
-            <div className="tv-osd-bottom">
-              <div className="tv-osd-title">{selected.title}</div>
-              <div className="tv-osd-subtitle">
-                {selected.subtitle.toUpperCase()} · {selected.yearHint}
+          {/* === BRIEF CHANNEL-TUNING STATIC BURST === */}
+          {poweredOn && tuning && (
+            <canvas
+              ref={staticCanvasRef}
+              width={320}
+              height={180}
+              className="crt-tune-static"
+              aria-hidden="true"
+            />
+          )}
+
+          {/* === CRT OPTICAL LAYERS (ALWAYS FRAMING THE GLASS) === */}
+          <div className="crt-scanlines" />
+          <div className="crt-phosphor" />
+          <div className="crt-glass" />
+          {poweredOn && <div className="crt-roll-bar" />}
+
+          {/* === INTEGRATED MONOCHROME ON-SCREEN DISPLAY === */}
+          {poweredOn && (
+            <div className="crt-osd-layer">
+              {/* Top OSD Row */}
+              <div className="crt-osd-row">
+                <div className="crt-osd-readout">
+                  <div className={`crt-osd-ch-badge ${tuning ? 'tuning' : ''}`}>
+                    CH {selected.channel}
+                  </div>
+                  <div className="crt-osd-meta">
+                    {selected.frequency} · {tuning ? 'TUNING...' : selected.status}
+                  </div>
+                </div>
+
+                <div className="crt-osd-controls">
+                  <button
+                    type="button"
+                    className="crt-key"
+                    onClick={onCycleQuality}
+                    title="Cycle rendering quality"
+                  >
+                    Q:{quality.toUpperCase()}
+                  </button>
+                  <button
+                    type="button"
+                    className="crt-key"
+                    onClick={onToggleMute}
+                    title="Toggle world audio"
+                  >
+                    {muted ? 'MUTE' : 'SND'}
+                  </button>
+                  <button
+                    type="button"
+                    className="crt-key"
+                    onClick={() => setPoweredOn(false)}
+                    aria-label="Power off television"
+                  >
+                    PWR
+                  </button>
+                </div>
+              </div>
+
+              {/* Bottom OSD Row */}
+              <div className="crt-osd-row-bottom">
+                <div className="crt-osd-readout">
+                  <div className="crt-osd-title">{selected.title}</div>
+                  <div className="crt-osd-meta">
+                    {selected.subtitle.toUpperCase()}
+                    {selected.yearHint ? ` · ${selected.yearHint}` : ''}
+                  </div>
+                  <div className="crt-osd-dispatch">
+                    {activeBroadcast.code} — {activeBroadcast.headline}
+                  </div>
+                </div>
+
+                <div className="crt-osd-controls" role="navigation" aria-label="Channel tuning">
+                  <button
+                    type="button"
+                    className="crt-key"
+                    onClick={() => handleChannelStep(-1)}
+                    aria-label="Previous channel"
+                  >
+                    CH-
+                  </button>
+                  {universes.map((u) => (
+                    <button
+                      key={u.id}
+                      type="button"
+                      className={`crt-key ${u.id === selected.id ? 'active' : ''}`}
+                      onClick={() => triggerChannelTune(u.id)}
+                      aria-current={u.id === selected.id ? 'true' : undefined}
+                      title={u.title}
+                    >
+                      {u.channel}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    className="crt-key"
+                    onClick={() => handleChannelStep(1)}
+                    aria-label="Next channel"
+                  >
+                    CH+
+                  </button>
+                  <button
+                    type="button"
+                    className="crt-key enter"
+                    onClick={onEnter}
+                  >
+                    ENTER
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
+          )}
+          {/* === CONVEX GLASS RIM HIGHLIGHT & INNER BEVEL CONTOUR === */}
+          <svg
+            className="crt-curve-rim"
+            viewBox="0 0 1000 1000"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M 32,38 Q 500,-12 968,38 Q 1010,500 968,962 Q 500,1012 32,962 Q -10,500 32,38 Z"
+              fill="none"
+              stroke="rgba(0,0,0,0.92)"
+              strokeWidth="16"
+            />
+            <path
+              d="M 36,42 Q 500,-6 964,42 Q 1004,500 964,958 Q 500,1006 36,958 Q -4,500 36,42 Z"
+              fill="none"
+              stroke="rgba(255,255,255,0.16)"
+              strokeWidth="2.5"
+            />
+          </svg>
+        </div>
+      </div>
+
+      {/* === MANUFACTURED AGED BEIGE LOWER CHIN === */}
+      <div className="crt-chin">
+        <div className="crt-badge">
+          <span className="crt-badge-name">PEARL</span>
+          <span className="crt-badge-model">MODEL 04</span>
         </div>
 
-        {/* Physical Analog Control Panel */}
-        <div className="tv-panel">
-          <div>
-            <div className="tv-brand">
-              <div className="tv-brand-mark">PEARL</div>
-              <div className="tv-brand-sub">STARDUST · MODEL 04-CRT</div>
-            </div>
+        <div className="crt-grille" aria-hidden="true">
+          {Array.from({ length: 14 }).map((_, i) => (
+            <div key={i} className="crt-grille-slot" />
+          ))}
+        </div>
 
-            <div className="tv-dial-section">
-              <button
-                type="button"
-                className="tv-dial"
-                style={{ transform: `rotate(${dialAngle}deg)` }}
-                onClick={handleDialClick}
-                aria-label="Cycle broadcast feed"
-                title="Rotate tuner dial to cycle broadcast feed"
-              />
-              <div className="tv-dial-label">TUNER · FEED {broadcastIndex + 1}/{selected.broadcasts.length}</div>
-
-              <div className="tv-channel-list">
-                {universes.map((u) => (
-                  <button
-                    key={u.id}
-                    type="button"
-                    className={`tv-channel-btn ${u.id === selected.id ? 'active' : ''}`}
-                    onClick={() => onSelect(u.id)}
-                  >
-                    <span>CH {u.channel} · {u.title}</span>
-                    <span>LIVE</span>
-                  </button>
-                ))}
-                {universes.length < 3 && (
-                  <button type="button" className="tv-channel-btn offline" disabled>
-                    <span>CH 03 · UNLOCKED</span>
-                    <span>NO SIG</span>
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div className="tv-broadcast-box">
-              <div className="tv-broadcast-meta">
-                <span>{activeBroadcast.code} · {activeBroadcast.category}</span>
-                <span>{activeBroadcast.timestamp}</span>
-              </div>
-              <div className="tv-broadcast-headline">{activeBroadcast.headline}</div>
-              <div>{activeBroadcast.body}</div>
-            </div>
-          </div>
-
-          <div className="tv-controls">
-            <button type="button" className="tv-enter-btn" onClick={onEnter}>
-              ENTER UNIVERSE
-            </button>
-
-            <div style={{ display: 'flex', gap: '0.45rem' }}>
-              <button
-                type="button"
-                className="tv-channel-btn"
-                style={{ justifyContent: 'center' }}
-                onClick={onCycleQuality}
-              >
-                Q: {quality.toUpperCase()}
-              </button>
-              <button
-                type="button"
-                className="tv-channel-btn"
-                style={{ justifyContent: 'center' }}
-                onClick={onToggleMute}
-              >
-                {muted ? 'AUDIO OFF' : 'AUDIO ON'}
-              </button>
-            </div>
-
-            <div className="tv-speaker-grille" aria-hidden="true">
-              {Array.from({ length: 24 }).map((_, i) => (
-                <div key={i} className="tv-speaker-slot" />
-              ))}
-            </div>
-          </div>
+        <div className="crt-hw-controls">
+          <span className={`crt-led ${poweredOn ? 'on' : ''}`} aria-hidden="true" />
+          <button
+            type="button"
+            className="crt-hw-knob"
+            onClick={() => handleChannelStep(1)}
+            aria-label="Step channel dial"
+            title="Turn dial to next channel"
+          />
+          <button
+            type="button"
+            className="crt-hw-power"
+            onClick={() => setPoweredOn((p) => !p)}
+          >
+            {poweredOn ? 'POWER' : 'STANDBY'}
+          </button>
         </div>
       </div>
     </div>

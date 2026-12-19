@@ -1,6 +1,10 @@
+import { lazy } from 'react';
 import type { UniverseDefinition } from '../../engine/types';
-import { LighthouseScene } from './LighthouseScene';
 import { getIslandHeight } from './heightmap';
+
+const LighthouseScene = lazy(() =>
+  import('./LighthouseScene').then((m) => ({ default: m.LighthouseScene }))
+);
 
 export const LIGHTHOUSE_UNIVERSE: UniverseDefinition = {
   id: 'lighthouse',

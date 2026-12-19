@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
 import { mulberry32 } from '../../../world-engine/core/math';
 import { FirstPersonController } from '../../engine/player/FirstPersonController';
 import {
   QUALITY_PROFILES,
+  type ColliderBox,
   type ColliderCircle,
   type InteractableItem,
   type UniverseSceneProps,
@@ -99,35 +101,64 @@ export function SubterraSpireScene({
     return () => textures.dispose();
   }, [textures]);
 
-  // Colliders: central spire, flank megablocks, hydroponic terrace, and
-  // perimeter wall segments forming the enterable Archive Pavilion with open south doorway
-  const colliders = useMemo<ColliderCircle[]>(() => {
-    const list: ColliderCircle[] = [
+  // Circle colliders for cylindrical/organic structures
+  const colliders = useMemo<ColliderCircle[]>(
+    () => [
       { x: 0, z: -28, radius: 6.2, label: 'central-spire' },
-      { x: -24, z: -10, radius: 6.5, label: 'tower-west-1' },
-      { x: 24, z: -14, radius: 6.5, label: 'tower-east-1' },
-      { x: -22, z: -28, radius: 6.2, label: 'tower-west-2' },
-      { x: 22, z: -32, radius: 6.2, label: 'tower-east-2' },
       { x: 15.5, z: 4.5, radius: 2.6, label: 'hydroponic-planter' },
       { x: -4.4, z: 13.5, radius: 0.75, label: 'waypoint-kiosk' },
       { x: 0, z: PAVILION_CENTER_Z - 1.2, radius: 1.0, label: 'archive-pedestal' },
-    ];
+    ],
+    []
+  );
 
-    // Approximate solid pavilion walls using tightly spaced circles (leaves 4.2m south doorway open!)
-    const wallR = 0.65;
-    for (let x = -PAVILION_HALF_W; x <= PAVILION_HALF_W; x += 1.1) {
-      // Back (north) wall
-      list.push({ x, z: PAVILION_CENTER_Z - PAVILION_HALF_D, radius: wallR });
-      // Front (south) wall with open center doorway (-2.1 .. +2.1)
-      if (Math.abs(x) > 2.35) {
-        list.push({ x, z: PAVILION_CENTER_Z + PAVILION_HALF_D, radius: wallR });
-      }
-    }
-    for (let z = PAVILION_CENTER_Z - PAVILION_HALF_D; z <= PAVILION_CENTER_Z + PAVILION_HALF_D; z += 1.1) {
-      list.push({ x: -PAVILION_HALF_W, z, radius: wallR });
-      list.push({ x: PAVILION_HALF_W, z, radius: wallR });
-    }
-    return list;
+  // Exact AABB box colliders for rectangular megablocks and enterable Archive Pavilion walls
+  const boxColliders = useMemo<ColliderBox[]>(() => {
+    const wallHalfT = 0.35;
+    const doorwayHalfW = 2.0; // Leaves a clean 4.0m south entrance open
+    return [
+      // Flanking megablock towers
+      { minX: -29, maxX: -19, minZ: -15, maxZ: -5, label: 'tower-west-1' },
+      { minX: 19, maxX: 29, minZ: -19, maxZ: -9, label: 'tower-east-1' },
+      { minX: -26.5, maxX: -17.5, minZ: -32.5, maxZ: -23.5, label: 'tower-west-2' },
+      { minX: 17.5, maxX: 26.5, minZ: -36.5, maxZ: -27.5, label: 'tower-east-2' },
+      // Archive Pavilion walls (west, east, north, and split south doorway walls)
+      {
+        minX: -PAVILION_HALF_W - wallHalfT,
+        maxX: -PAVILION_HALF_W + wallHalfT,
+        minZ: PAVILION_CENTER_Z - PAVILION_HALF_D - wallHalfT,
+        maxZ: PAVILION_CENTER_Z + PAVILION_HALF_D + wallHalfT,
+        label: 'pavilion-west-wall',
+      },
+      {
+        minX: PAVILION_HALF_W - wallHalfT,
+        maxX: PAVILION_HALF_W + wallHalfT,
+        minZ: PAVILION_CENTER_Z - PAVILION_HALF_D - wallHalfT,
+        maxZ: PAVILION_CENTER_Z + PAVILION_HALF_D + wallHalfT,
+        label: 'pavilion-east-wall',
+      },
+      {
+        minX: -PAVILION_HALF_W - wallHalfT,
+        maxX: PAVILION_HALF_W + wallHalfT,
+        minZ: PAVILION_CENTER_Z - PAVILION_HALF_D - wallHalfT,
+        maxZ: PAVILION_CENTER_Z - PAVILION_HALF_D + wallHalfT,
+        label: 'pavilion-north-wall',
+      },
+      {
+        minX: -PAVILION_HALF_W - wallHalfT,
+        maxX: -doorwayHalfW,
+        minZ: PAVILION_CENTER_Z + PAVILION_HALF_D - wallHalfT,
+        maxZ: PAVILION_CENTER_Z + PAVILION_HALF_D + wallHalfT,
+        label: 'pavilion-south-left-wall',
+      },
+      {
+        minX: doorwayHalfW,
+        maxX: PAVILION_HALF_W + wallHalfT,
+        minZ: PAVILION_CENTER_Z + PAVILION_HALF_D - wallHalfT,
+        maxZ: PAVILION_CENTER_Z + PAVILION_HALF_D + wallHalfT,
+        label: 'pavilion-south-right-wall',
+      },
+    ];
   }, []);
 
   // Floating luminous geothermal dust motes
@@ -212,8 +243,70 @@ export function SubterraSpireScene({
       {/* Rich multi-hue artificial lighting rig */}
       <hemisphereLight args={['#1d3d66', '#2b1920', 0.9]} />
       <ambientLight color="#182a45" intensity={0.45} />
-      <directionalLight position={[22, 34, 24]} color="#ffd5a6" intensity={1.15} castShadow />
+      <directionalLight
+        position={[22, 34, 24]}
+        color="#ffd5a6"
+        intensity={1.15}
+        castShadow
+        shadow-mapSize={[profile.shadowMapSize, profile.shadowMapSize]}
+        shadow-camera-left={-44}
+        shadow-camera-right={44}
+        shadow-camera-top={44}
+        shadow-camera-bottom={-44}
+        shadow-camera-near={5}
+        shadow-camera-far={125}
+        shadow-bias={-0.0005}
+        shadow-normalBias={0.04}
+      />
       <directionalLight position={[-28, 20, -24]} color="#38d9d6" intensity={0.8} />
+
+      {/* Per-world baked-once IBL matching Subterra Spire's subterranean neon palette (zero runtime capture) */}
+      <Environment resolution={256} frames={1} environmentIntensity={0.62}>
+        {/* Overhead cyan tectonic fissure strip */}
+        <Lightformer
+          form="rect"
+          intensity={2.2}
+          color="#00e5d4"
+          position={[0, 12, -2]}
+          rotation={[Math.PI / 2, 0, 0]}
+          scale={[26, 6, 1]}
+        />
+        {/* Warm amber geothermal key bounce */}
+        <Lightformer
+          form="ring"
+          intensity={1.8}
+          color="#ff9b42"
+          position={[14, 5, 10]}
+          rotation={[0, -Math.PI / 4, 0]}
+          scale={10}
+        />
+        {/* Cool cobalt cavern zenith fill */}
+        <Lightformer
+          form="rect"
+          intensity={1.1}
+          color="#2c5fa8"
+          position={[-14, 8, -10]}
+          rotation={[Math.PI / 3, Math.PI / 4, 0]}
+          scale={[22, 12, 1]}
+        />
+        {/* Subtle coral/emerald lower accent bounce */}
+        <Lightformer
+          form="rect"
+          intensity={0.9}
+          color="#ff4f79"
+          position={[-16, 1, 6]}
+          rotation={[0, Math.PI / 2, 0]}
+          scale={[12, 4, 1]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={0.8}
+          color="#2ee68a"
+          position={[16, 1, 4]}
+          rotation={[0, -Math.PI / 2, 0]}
+          scale={[10, 4, 1]}
+        />
+      </Environment>
 
       {/* Enclosed vaulted subterranean cavern dome */}
       <mesh position={[0, -2, -6]}>
@@ -434,6 +527,7 @@ export function SubterraSpireScene({
         getHeight={getFlatFloor}
         isWalkable={isInsideCavern}
         colliders={colliders}
+        boxColliders={boxColliders}
         interactables={INTERACTABLES}
         paused={paused}
         introLockActive={introLockActive}

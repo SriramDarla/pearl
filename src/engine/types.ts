@@ -62,6 +62,14 @@ export interface ColliderCircle {
   label?: string;
 }
 
+export interface ColliderBox {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+  label?: string;
+}
+
 export interface InteractableItem {
   id: string;
   position: [number, number, number];

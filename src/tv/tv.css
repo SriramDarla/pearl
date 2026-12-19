@@ -1,291 +1,504 @@
-.tv-shell {
-  width: 100vw;
-  min-height: 100vh;
-  background: radial-gradient(circle at 50% 42%, #1d1d1d 0%, #0d0d0d 68%, #070707 100%);
+/* ============================================================
+   PEARL — Vintage Aged Beige 1980s CRT Television Housing
+   Desaturated warm ABS plastic wrapping the convex monochrome tube
+   ============================================================ */
+
+.crt-viewport {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* Soft studio-lit desaturated aged beige plastic (no void, no bright cream/yellow) */
+  background:
+    radial-gradient(ellipse 90% 80% at 32% 14%, rgba(226, 218, 200, 0.34) 0%, rgba(184, 174, 154, 0) 62%),
+    linear-gradient(158deg, #c6bdaa 0%, #b5ab97 44%, #a19783 78%, #8f8572 100%);
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2rem;
-  color: #d6d6d6;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: stretch;
+  overflow: hidden;
+  padding: clamp(10px, 1.5vw, 22px) clamp(12px, 1.8vw, 28px) clamp(8px, 1.2vw, 16px);
+  gap: clamp(8px, 1vw, 14px);
+  color: #e6e6e6;
   font-family: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
   user-select: none;
 }
 
-.tv-chassis {
-  width: min(1040px, 95vw);
-  background: linear-gradient(155deg, #252525 0%, #171717 55%, #111111 100%);
-  border: 1px solid #383838;
-  border-radius: 18px;
-  padding: 1.65rem;
+/* Subtle matte injection-molded plastic grain texture */
+.crt-viewport::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.14;
+  background-image:
+    radial-gradient(rgba(62, 54, 42, 0.38) 0.6px, transparent 0.6px),
+    radial-gradient(rgba(255, 248, 234, 0.32) 0.5px, transparent 0.5px);
+  background-size: 4px 4px, 7px 7px;
+  background-position: 0 0, 2px 3px;
+}
+
+/* Subtle assembled housing perimeter mold seam */
+.crt-viewport::after {
+  content: '';
+  position: absolute;
+  inset: clamp(4px, 0.5vw, 7px);
+  pointer-events: none;
+  z-index: 1;
+  border-radius: clamp(10px, 1.6vw, 22px);
+  border: 1px solid rgba(58, 50, 38, 0.24);
+  box-shadow: inset 0 1px 0 rgba(246, 240, 226, 0.38);
+}
+
+/* Recessed molded screen well carved into the beige housing */
+.crt-bezel {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  background: linear-gradient(165deg, #1b1a18 0%, #100f0e 55%, #090908 100%);
+  border-radius: clamp(18px, 2.6vw, 34px);
+  padding: clamp(5px, 0.7vw, 10px);
   box-shadow:
-    0 34px 80px rgba(0, 0, 0, 0.85),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    inset 0 -3px 12px rgba(0, 0, 0, 0.65);
-  display: grid;
-  grid-template-columns: 1fr 270px;
-  gap: 1.5rem;
+    /* Deep molded shadow where glass well meets aged beige plastic */
+    0 2px 0 rgba(246, 240, 226, 0.42),
+    0 -2px 3px rgba(48, 40, 30, 0.42),
+    inset 0 8px 22px rgba(0, 0, 0, 0.92),
+    inset 0 0 0 1px rgba(255, 250, 240, 0.06);
+  overflow: hidden;
 }
 
-.tv-screen-bezel {
-  background: #0d0d0d;
-  border-radius: 16px;
-  padding: 1rem;
-  border: 1px solid #2b2b2b;
-  box-shadow: inset 0 4px 20px rgba(0, 0, 0, 0.95);
-}
-
-.tv-screen {
+/* True convex bowed CRT tube using SVG quadratic Bézier clip-path */
+.crt-tube {
   position: relative;
   width: 100%;
-  aspect-ratio: 4 / 3;
-  border-radius: 18px / 22px;
+  height: 100%;
   overflow: hidden;
-  background: #090909;
-  box-shadow:
-    inset 0 0 44px rgba(0, 0, 0, 0.85),
-    0 0 28px rgba(210, 210, 210, 0.05);
+  background: #070707;
+  clip-path: url(#crt-convex-mask);
+  -webkit-clip-path: url(#crt-convex-mask);
+  box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.82);
 }
 
-.tv-canvas {
+/* Subtle SVG rim & inner bevel tracing the exact bowed glass contour */
+.crt-curve-rim {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
+  z-index: 30;
+  pointer-events: none;
+}
+
+/* Actual live 3D world preview layer (monochrome CRT, slightly overscaled into curved edges) */
+.crt-live-preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: grayscale(1) contrast(1.14) brightness(0.96);
+  transform: scale(1.06);
+  transform-origin: center center;
+  pointer-events: none;
+}
+
+.crt-live-preview canvas {
+  width: 100% !important;
+  height: 100% !important;
   display: block;
 }
 
-.tv-scanlines {
+/* Subtle horizontal CRT scanlines */
+.crt-scanlines {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  z-index: 4;
   background: repeating-linear-gradient(
     to bottom,
-    rgba(255, 255, 255, 0.03) 0px,
-    rgba(255, 255, 255, 0.03) 1px,
-    rgba(0, 0, 0, 0.22) 2px,
-    rgba(0, 0, 0, 0.22) 3px
+    rgba(255, 255, 255, 0.026) 0px,
+    rgba(255, 255, 255, 0.026) 1px,
+    rgba(0, 0, 0, 0.25) 2px,
+    rgba(0, 0, 0, 0.25) 3px
   );
 }
 
-.tv-glass-glare {
+/* Fine monochrome phosphor shadow-mask texture */
+.crt-phosphor {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  z-index: 5;
+  opacity: 0.14;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.36) 0.55px, transparent 0.55px);
+  background-size: 3px 3px;
+}
+
+/* Spherical convex glass lighting */
+.crt-glass {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
   background:
-    radial-gradient(ellipse at 28% 18%, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0) 48%),
-    radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0) 58%, rgba(0, 0, 0, 0.62) 100%);
+    radial-gradient(ellipse 62% 58% at 50% 48%, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.02) 48%, rgba(0, 0, 0, 0) 72%),
+    radial-gradient(ellipse 46% 24% at 32% 14%, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 70%),
+    radial-gradient(ellipse 78% 76% at 50% 50%, rgba(0, 0, 0, 0) 56%, rgba(0, 0, 0, 0.42) 82%, rgba(0, 0, 0, 0.88) 100%);
+  box-shadow: inset 0 0 85px rgba(0, 0, 0, 0.72);
 }
 
-.tv-osd-top {
+/* Very subtle slow analog luminance hum bar */
+.crt-roll-bar {
   position: absolute;
-  top: 16px;
-  left: 20px;
-  right: 20px;
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.72rem;
-  letter-spacing: 0.16em;
-  color: rgba(235, 235, 235, 0.88);
-  text-shadow: 0 0 8px rgba(255, 255, 255, 0.25);
+  left: 0;
+  right: 0;
+  height: 14%;
+  z-index: 7;
   pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.042) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: crt-hum-roll 7.5s linear infinite;
 }
 
-.tv-osd-bottom {
+@keyframes crt-hum-roll {
+  0% {
+    top: -18%;
+  }
+  100% {
+    top: 108%;
+  }
+}
+
+/* Tuning static burst canvas shown briefly on channel switch */
+.crt-tune-static {
   position: absolute;
-  left: 20px;
-  right: 20px;
-  bottom: 18px;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 12;
   pointer-events: none;
+  opacity: 0.92;
 }
 
-.tv-osd-title {
-  font-size: clamp(1.1rem, 2.2vw, 1.55rem);
-  letter-spacing: 0.2em;
-  font-weight: 600;
-  color: #ededed;
-  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9);
-}
-
-.tv-osd-subtitle {
-  margin-top: 4px;
-  font-size: 0.7rem;
-  letter-spacing: 0.14em;
-  color: rgba(215, 215, 215, 0.78);
-}
-
-.tv-panel {
+/* Standby / powered-off CRT state */
+.crt-off-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  background: radial-gradient(circle at 50% 50%, #111111 0%, #030303 70%, #000000 100%);
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  background: linear-gradient(180deg, #1b1b1b 0%, #141414 100%);
-  border: 1px solid #2d2d2d;
-  border-radius: 12px;
-  padding: 1.15rem;
-}
-
-.tv-brand {
-  border-bottom: 1px solid #2a2a2a;
-  padding-bottom: 0.85rem;
-}
-
-.tv-brand-mark {
-  font-size: 1.1rem;
-  font-weight: 700;
-  letter-spacing: 0.34em;
-  color: #ececec;
-}
-
-.tv-brand-sub {
-  margin-top: 4px;
-  font-size: 0.6rem;
-  letter-spacing: 0.18em;
-  color: #8b8b8b;
-}
-
-.tv-dial-section {
-  display: flex;
-  flex-direction: column;
   align-items: center;
-  padding: 1rem 0;
-  border-bottom: 1px solid #2a2a2a;
+  justify-content: center;
 }
 
-.tv-dial {
-  width: 66px;
-  height: 66px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 32% 30%, #3d3d3d, #151515 72%);
-  border: 2px solid #454545;
-  box-shadow:
-    0 6px 14px rgba(0, 0, 0, 0.7),
-    inset 0 1px 1px rgba(255, 255, 255, 0.18);
-  position: relative;
-  cursor: pointer;
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.tv-dial::after {
-  content: '';
+.crt-off-line {
   position: absolute;
-  top: 9px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 3px;
-  height: 16px;
-  background: #e5e5e5;
-  border-radius: 2px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: rgba(245, 245, 245, 0.9);
+  box-shadow: 0 0 22px 4px rgba(255, 255, 255, 0.7);
+  animation: crt-power-collapse 0.42s ease-out forwards;
 }
 
-.tv-dial-label {
-  margin-top: 0.65rem;
-  font-size: 0.66rem;
-  letter-spacing: 0.18em;
-  color: #b4b4b4;
+@keyframes crt-power-collapse {
+  0% {
+    transform: scaleY(120) scaleX(1);
+    opacity: 0.9;
+  }
+  45% {
+    transform: scaleY(1.2) scaleX(1);
+    opacity: 1;
+  }
+  80% {
+    transform: scaleY(0.8) scaleX(0.08);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scaleY(0) scaleX(0);
+    opacity: 0;
+  }
 }
 
-.tv-channel-list {
+/* === INTEGRATED MONOCHROME ON-SCREEN DISPLAY (OSD) === */
+.crt-osd-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  padding: clamp(24px, 3.8vw, 44px) clamp(30px, 4.8vw, 58px);
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
-  margin-top: 0.85rem;
-  width: 100%;
-}
-
-.tv-channel-btn {
-  width: 100%;
-  background: #141414;
-  border: 1px solid #2f2f2f;
-  color: #c8c8c8;
-  font-family: inherit;
-  font-size: 0.7rem;
-  letter-spacing: 0.12em;
-  padding: 0.52rem 0.7rem;
-  text-align: left;
-  cursor: pointer;
-  display: flex;
   justify-content: space-between;
-  border-radius: 4px;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  pointer-events: none;
 }
 
-.tv-channel-btn.active {
-  background: #2b2b2b;
-  border-color: #9e9e9e;
-  color: #f2f2f2;
-}
-
-.tv-channel-btn.offline {
-  opacity: 0.42;
-  cursor: default;
-}
-
-.tv-broadcast-box {
-  margin-top: 0.9rem;
-  padding-top: 0.8rem;
-  border-top: 1px solid #262626;
-  font-size: 0.66rem;
-  line-height: 1.5;
-  color: #a8a8a8;
-}
-
-.tv-broadcast-meta {
+.crt-osd-row {
   display: flex;
+  align-items: flex-start;
   justify-content: space-between;
-  color: #7d7d7d;
-  letter-spacing: 0.12em;
-  margin-bottom: 0.35rem;
+  gap: 1rem;
 }
 
-.tv-broadcast-headline {
-  color: #e2e2e2;
-  letter-spacing: 0.08em;
-  margin-bottom: 0.28rem;
+.crt-osd-row-bottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.crt-osd-readout {
+  text-shadow:
+    0 0 10px rgba(255, 255, 255, 0.25),
+    0 1px 6px rgba(0, 0, 0, 0.95);
+}
+
+.crt-osd-ch-badge {
+  font-size: clamp(0.95rem, 1.5vw, 1.25rem);
+  letter-spacing: 0.22em;
   font-weight: 600;
+  color: #f4f4f4;
+  transition: transform 0.25s ease, opacity 0.25s ease;
 }
 
-.tv-controls {
-  margin-top: 1rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
+.crt-osd-ch-badge.tuning {
+  transform: scale(1.06);
+  text-shadow: 0 0 16px rgba(255, 255, 255, 0.75);
 }
 
-.tv-enter-btn {
-  width: 100%;
-  padding: 0.85rem;
-  background: #e5e5e5;
-  color: #0e0e0e;
-  border: none;
-  border-radius: 4px;
-  font-family: inherit;
-  font-size: 0.76rem;
-  font-weight: 700;
+.crt-osd-meta {
+  margin-top: 3px;
+  font-size: 0.64rem;
+  letter-spacing: 0.18em;
+  color: rgba(232, 232, 232, 0.78);
+}
+
+.crt-osd-title {
+  font-size: clamp(1.15rem, 2.5vw, 1.85rem);
   letter-spacing: 0.2em;
-  cursor: pointer;
-  transition: background 0.16s ease, transform 0.1s ease;
+  font-weight: 600;
+  color: #f5f5f5;
+  text-shadow:
+    0 0 12px rgba(255, 255, 255, 0.2),
+    0 2px 14px rgba(0, 0, 0, 0.95);
 }
 
-.tv-enter-btn:hover {
+.crt-osd-dispatch {
+  margin-top: 6px;
+  max-width: min(520px, 58vw);
+  font-size: 0.68rem;
+  line-height: 1.48;
+  letter-spacing: 0.06em;
+  color: rgba(232, 232, 232, 0.8);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.95);
+}
+
+/* Monochrome bracketed television buttons — no SaaS pills/cards */
+.crt-osd-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  pointer-events: auto;
+}
+
+.crt-key {
+  background: rgba(8, 8, 8, 0.56);
+  border: 1px solid rgba(235, 235, 235, 0.34);
+  color: rgba(242, 242, 242, 0.9);
+  font-family: inherit;
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  padding: 0.42rem 0.68rem;
+  cursor: pointer;
+  text-transform: uppercase;
+  text-shadow: 0 0 6px rgba(255, 255, 255, 0.2);
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.crt-key:hover {
+  background: rgba(235, 235, 235, 0.18);
+  border-color: rgba(255, 255, 255, 0.78);
+}
+
+.crt-key.active {
+  background: #ececec;
+  color: #090909;
+  border-color: #ffffff;
+  font-weight: 700;
+  text-shadow: none;
+}
+
+.crt-key.enter {
+  background: rgba(240, 240, 240, 0.92);
+  color: #080808;
+  border-color: #ffffff;
+  font-weight: 700;
+  padding: 0.42rem 0.95rem;
+  text-shadow: none;
+}
+
+.crt-key.enter:hover {
   background: #ffffff;
 }
 
-.tv-enter-btn:active {
-  transform: scale(0.985);
+.crt-key.power-off-btn {
+  background: rgba(12, 12, 12, 0.78);
+  border-color: rgba(230, 230, 230, 0.42);
+  z-index: 25;
+  pointer-events: auto;
 }
 
-.tv-speaker-grille {
+.crt-standby-hint {
+  position: absolute;
+  bottom: 36px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.64rem;
+  letter-spacing: 0.22em;
+  color: rgba(210, 210, 210, 0.48);
+  pointer-events: none;
+}
+
+/* === MANUFACTURED LOWER HOUSING CHIN === */
+.crt-chin {
+  position: relative;
+  z-index: 2;
+  height: clamp(32px, 4.4vh, 46px);
+  padding: 0 clamp(14px, 2.2vw, 28px);
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  border-top: 1px solid rgba(54, 46, 34, 0.26);
+  box-shadow: inset 0 1px 0 rgba(246, 239, 224, 0.38);
+}
+
+.crt-badge {
+  display: flex;
+  align-items: baseline;
+  gap: 0.65rem;
+  color: #463f34;
+  text-shadow: 0 1px 0 rgba(245, 238, 224, 0.55);
+}
+
+.crt-badge-name {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.32em;
+}
+
+.crt-badge-model {
+  font-size: 0.58rem;
+  letter-spacing: 0.2em;
+  opacity: 0.72;
+}
+
+.crt-grille {
+  display: grid;
+  grid-template-columns: repeat(14, 1fr);
   gap: 5px;
-  padding-top: 0.4rem;
+  align-items: center;
 }
 
-.tv-speaker-slot {
+.crt-grille-slot {
+  width: clamp(6px, 0.8vw, 11px);
   height: 3px;
-  background: #0d0d0d;
   border-radius: 2px;
-  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.9);
+  background: rgba(42, 36, 28, 0.62);
+  box-shadow:
+    inset 0 1px 1px rgba(0, 0, 0, 0.65),
+    0 1px 0 rgba(245, 238, 224, 0.45);
 }
 
-/* === CRT ENTRY/EXIT TRANSITION === */
+.crt-hw-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.85rem;
+}
+
+.crt-led {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #4e473c;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.7);
+  transition: background 0.25s ease, box-shadow 0.25s ease;
+}
+
+.crt-led.on {
+  background: #d8d4c8;
+  box-shadow:
+    0 0 6px rgba(245, 240, 225, 0.75),
+    inset 0 1px 1px rgba(255, 255, 255, 0.9);
+}
+
+.crt-hw-knob {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid rgba(56, 48, 36, 0.55);
+  background: radial-gradient(circle at 32% 28%, #cbc2b0 0%, #9b917d 72%, #7d7360 100%);
+  box-shadow:
+    0 2px 4px rgba(42, 34, 24, 0.42),
+    inset 0 1px 1px rgba(255, 248, 234, 0.5);
+  position: relative;
+  cursor: pointer;
+}
+
+.crt-hw-knob::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 2px;
+  height: 6px;
+  background: #3d362c;
+  border-radius: 1px;
+}
+
+.crt-hw-power {
+  background: linear-gradient(180deg, #a69c88 0%, #8e8470 100%);
+  border: 1px solid rgba(50, 42, 32, 0.52);
+  color: #312c24;
+  font-family: inherit;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  padding: 0.3rem 0.65rem;
+  border-radius: 3px;
+  cursor: pointer;
+  box-shadow:
+    0 2px 3px rgba(42, 34, 24, 0.32),
+    inset 0 1px 0 rgba(248, 242, 228, 0.45);
+}
+
+.crt-hw-power:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 1px 2px rgba(42, 34, 24, 0.4);
+}
+
+/* Loading carrier text inside tube while lazy world chunk streams */
+.crt-carrier-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.74rem;
+  letter-spacing: 0.22em;
+  color: rgba(235, 235, 235, 0.72);
+  background: #0a0a0a;
+}
+
+/* === FULL-SCREEN CRT ENTRY/EXIT TRANSITION === */
 .crt-transition-overlay {
   position: fixed;
   inset: 0;
@@ -349,9 +562,18 @@
   }
 }
 
-@media (max-width: 820px) {
-  .tv-chassis {
-    grid-template-columns: 1fr;
-    padding: 1rem;
+@media (max-width: 720px) {
+  .crt-osd-row-bottom {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .crt-osd-dispatch {
+    max-width: 100%;
+  }
+  .crt-grille {
+    display: none;
+  }
+  .crt-chin {
+    grid-template-columns: 1fr auto;
   }
 }
