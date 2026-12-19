@@ -1,0 +1,126 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  background: #070707;
+  color: #e4e4e4;
+  overflow: hidden;
+  font-family: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.world-container {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+}
+
+/* Minimal contextual prompt (strictly monochrome, no HUD clutter) */
+.interact-prompt {
+  position: fixed;
+  bottom: 11%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  color: rgba(235, 235, 235, 0.88);
+  background: rgba(12, 12, 12, 0.62);
+  border: 1px solid rgba(200, 200, 200, 0.25);
+  padding: 0.45rem 0.9rem;
+  pointer-events: none;
+  text-transform: uppercase;
+}
+
+.look-hint {
+  position: fixed;
+  bottom: 6%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.66rem;
+  letter-spacing: 0.2em;
+  color: rgba(225, 225, 225, 0.62);
+  pointer-events: none;
+  text-transform: uppercase;
+}
+
+.note-overlay,
+.pause-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(6, 6, 6, 0.72);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.note-card,
+.pause-card {
+  width: min(500px, 92vw);
+  background: #121212;
+  border: 1px solid #3c3c3c;
+  padding: 1.75rem;
+  color: #e0e0e0;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
+}
+
+.note-title,
+.pause-title {
+  font-size: 0.82rem;
+  letter-spacing: 0.2em;
+  color: #efefef;
+  border-bottom: 1px solid #2b2b2b;
+  padding-bottom: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.note-body {
+  font-size: 0.84rem;
+  line-height: 1.65;
+  color: #c2c2c2;
+  margin-bottom: 1.4rem;
+}
+
+.overlay-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.mono-btn {
+  width: 100%;
+  padding: 0.72rem 1rem;
+  background: #191919;
+  border: 1px solid #444444;
+  color: #e2e2e2;
+  font-family: inherit;
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.mono-btn:hover {
+  background: #292929;
+  border-color: #999999;
+}
+
+.mono-btn.primary {
+  background: #e5e5e5;
+  color: #0e0e0e;
+  border-color: #e5e5e5;
+  font-weight: 700;
+}
+
+.mono-btn.primary:hover {
+  background: #ffffff;
+}

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PearlWorldCreativeSpec",
+  "type": "object",
+  "required": ["schemaVersion", "identity"],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "identity": {
+      "type": "object",
+      "required": ["id", "name", "concept"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "name": { "type": "string" },
+        "concept": { "type": "string" },
+        "setting": { "type": "string" },
+        "genre": { "type": "string" },
+        "coreExperience": { "type": "string" },
+        "references": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "visualDirection": { "type": "object" },
+    "environment": { "type": "object" },
+    "movement": { "type": "object" },
+    "behaviour": { "type": "object" },
+    "characters": { "type": "array" },
+    "narrative": { "type": "object" },
+    "audio": { "type": "object" }
+  }
+}

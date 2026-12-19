@@ -1,0 +1,61 @@
+{
+  "schemaVersion": "1.0",
+  "identity": {
+    "id": "subterra-spire",
+    "name": "Subterra Spire",
+    "concept": "A luminous brutalist-futurist city suspended inside a vast subterranean basalt cavern, powered by geothermal spires and lit in electric cyan, warm amber, cobalt, and coral.",
+    "setting": "Level -14 Civic Plaza & Archive Pavilion, beneath a sealed tectonic crust",
+    "genre": "Atmospheric sci-fi architectural exploration",
+    "coreExperience": "Walk across the illuminated civic plaza, inspect public terminals, and step inside the enterable Archive Pavilion to discover why the lower strata stopped reporting.",
+    "references": ["Solarpunk-meets-brutalist underground megastructures", "Neon civic transit halls"]
+  },
+  "visualDirection": {
+    "colorPalette": ["#0a1320", "#142238", "#00d4c8", "#ff9b42", "#ff4f79", "#2ee68a", "#e8f4ff"],
+    "artStyle": "Richly colored architectural sci-fi with high-contrast emissive signage and dark polished stone",
+    "architectureLanguage": "Flared monolithic concrete spires, cantilevered walkways, glowing window bands, arched steel pavilion",
+    "materials": ["Polished slate tile", "Ribbed concrete", "Anodized dark steel", "Glowing glass & holographic crystal"],
+    "lightingStyle": "Artificial multi-hue civic lighting (amber sodium uplights, cyan strip channels, coral/emerald accents, cavern ceiling shafts)",
+    "renderingStyle": "Full-color ACES filmic rendering (no monochrome filter, no film grain)",
+    "environmentalEffects": ["Slowly rising luminous geothermal dust motes"]
+  },
+  "environment": {
+    "geography": "Enclosed vaulted basalt cavern with a circular multi-tiered civic plaza",
+    "terrainType": "interior",
+    "structures": [
+      "Central Geothermal Spire",
+      "Enterable Transit Archive Pavilion",
+      "Flanking Residential Megablocks",
+      "Glowing Hydroponic Terrace",
+      "Suspended Observation Bridges"
+    ],
+    "weather": null,
+    "climate": "Climate-controlled subterranean air, warm near vents",
+    "timeOfDay": "Perpetual artificial twilight"
+  },
+  "movement": {
+    "perspective": "first-person",
+    "gravity": "standard",
+    "mechanics": ["WASD walk", "Shift fast walk", "Pointer lock look", "E interact"],
+    "interactionTypes": ["Inspect civic kiosk", "Read Archive data core document", "Examine hydroponic control panel"]
+  },
+  "behaviour": {
+    "timeProgression": "realtime",
+    "rules": ["Enclosed cavern perimeter", "Solid building and wall collisions with open pavilion doorway"],
+    "events": ["Slow crystalline chime pulses", "Rotating archive hologram"]
+  },
+  "characters": [],
+  "narrative": {
+    "history": "Built to house twelve thousand engineers after the surface storms intensified. Level -14 preserves the civic transit archive.",
+    "discoverables": [
+      "Waypoint Kiosk — Transit Notice",
+      "Hydroponic Valve Terminal — Oxygen Yield Log",
+      "Archive Data Core — Strata Report 14-C"
+    ],
+    "mysteries": ["Why does Channel 02 carry brief acoustic echoes of an unrecorded coastline?"]
+  },
+  "audio": {
+    "ambient": ["Low subterranean turbine/HVAC drone", "Warm atrium air bed"],
+    "environmental": ["Occasional crystalline data-chime harmonic"],
+    "interactive": ["Crisp tile/metal footsteps"]
+  }
+}
